@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const {initial,cleanRow,cleanState,snapshot,restoreSnapshot,parseMessage,normalisePhone,isPrice}=require('./app.js');
+let s=initial();
+assert.equal(parseMessage('CONSULT 650\nCBC 400',s.rows)[0].price,650);
+assert.equal(parseMessage('consult ₹650.50',s.rows)[0].price,650.5);
+for(const input of ['CONSULT -4','CONSULT 3.567','CONSULT x','MISSING 200','CONSULT 10\nCONSULT 20','CONSULT 1000001',''])assert.throws(()=>parseMessage(input,s.rows),input);
+assert(!isPrice(Infinity));assert(!isPrice(-1));assert(isPrice(0));
+assert.equal(normalisePhone('0000000000'),'');assert.equal(normalisePhone('+91 9876543210'),'919876543210');
+s.rows[0].price=650;s.rows.splice(1,1);s.rows.push(cleanRow({id:'TEST',cat:'diagnostics',en:'Demo test',hi:'डेमो',mr:'चाचणी',price:25.5}));s.clinic.name='Test clinic';s.updated='2026-12-26T12:00:00Z';
+assert.deepEqual(restoreSnapshot(snapshot(s)),cleanState(s));
+assert.throws(()=>restoreSnapshot({v:1,c:{},r:[['CONSULT',-4]],d:[]}));
+assert.throws(()=>cleanState({...s,rows:[s.rows[0],s.rows[0]]}));
+assert.throws(()=>cleanState({...s,clinic:{...s.clinic,email:'javascript:alert(1)'}}));
+console.log('All rate validation, snapshot, duplicate, phone and WhatsApp simulator checks passed.');
